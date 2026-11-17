@@ -21,3 +21,14 @@ MVP of an Android app that watches [service.berlin.de](https://service.berlin.de
 
 Kotlin, Compose, MVI like, DataStore, Ktor. The scraping and parsing
 live in the separate [termin-core](https://github.com/jied83/termin-core) library;
+
+## Disclaimer
+
+Termin Finder is an unofficial app and is not affiliated with or endorsed by the Land Berlin or
+service.berlin.de.
+
+## License
+
+Copyright 2026 Vladimir Shiriaev
+
+Licensed under the [Apache License, Version 2.0](LICENSE).

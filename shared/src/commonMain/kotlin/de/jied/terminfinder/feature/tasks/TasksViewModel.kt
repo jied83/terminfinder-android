@@ -18,7 +18,9 @@ class TasksViewModel(
 
     init {
         combine(tasks.observeAll(), log.observeLatest()) { all, latest ->
-            all.map { TaskItem(it.id, it.serviceId, it.serviceName, latest[it.id]?.status, latest[it.id]?.at) }
+            all.map {
+                TaskItem(it.id, it.serviceId, it.serviceName, latest[it.id]?.status, latest[it.id]?.at, it.paused)
+            }
         }
             .onEach { items -> reduce { copy(items = items).noEffect } }
             .launchIn(viewModelScope)

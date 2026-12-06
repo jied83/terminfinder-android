@@ -56,6 +56,17 @@ class DataStoreTaskRepository(private val store: DataStore<StoredState>) : TaskR
         }
     }
 
+    override suspend fun setPaused(id: Long, paused: Boolean) {
+        store.updateData { state ->
+            if (state.tasks.none { it.id == id && it.paused != paused }) return@updateData state
+            state.copy(
+                tasks = state.tasks.map { task ->
+                    if (task.id == id) task.copy(paused = paused) else task
+                },
+            )
+        }
+    }
+
     override suspend fun remove(id: Long) {
         store.updateData { state ->
             state.copy(

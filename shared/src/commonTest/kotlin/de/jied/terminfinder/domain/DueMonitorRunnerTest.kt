@@ -61,6 +61,22 @@ class DueMonitorRunnerTest {
     }
 
     @Test
+    fun skipsPausedTasks() = runTest {
+        val runner = runner(FakeTasks(task(1, 2), task(2, 2, paused = true)))
+
+        runner.runDue()
+
+        assertEquals(listOf(1L), checker.checked)
+    }
+
+    @Test
+    fun doesNothingWhenEveryTaskIsPaused() = runTest {
+        runner(FakeTasks(task(1, 2, paused = true), task(2, 4, paused = true))).runDue()
+
+        assertEquals(emptyList(), checker.checked)
+    }
+
+    @Test
     fun notifiesOncePerNewDate() = runTest {
         val runner = runner(FakeTasks(task(1, 2)))
         checker.status = Status.AVAILABLE

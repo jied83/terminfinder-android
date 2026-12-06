@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.first
 import de.jied.terminfinder.domain.MonitorScheduler
 import de.jied.terminfinder.domain.TaskRepository
 import de.jied.terminfinder.domain.Ticks
+import de.jied.terminfinder.domain.active
 import de.jied.terminfinder.logDebug
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
@@ -22,11 +23,11 @@ class AlarmMonitorScheduler(
     private val alarmManager = requireNotNull(context.getSystemService<AlarmManager>())
 
     override suspend fun reschedule() {
-        val period = Ticks.period(tasks.observeAll().first().map { it.intervalMinutes })
+        val period = Ticks.period(tasks.observeAll().first().active().map { it.intervalMinutes })
         val alarm = alarmIntent()
         when {
             period == null -> {
-                logDebug("reschedule: no tasks, alarm cancelled")
+                logDebug("reschedule: no active tasks, alarm cancelled")
                 alarmManager.cancel(alarm)
             }
 

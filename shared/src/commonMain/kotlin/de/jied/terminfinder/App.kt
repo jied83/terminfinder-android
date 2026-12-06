@@ -36,6 +36,7 @@ import de.jied.terminfinder.feature.tasks.TasksMessages
 import de.jied.terminfinder.feature.tasks.TasksScreen
 import de.jied.terminfinder.feature.tasks.TasksViewModel
 import de.jied.terminfinder.mvi.CollectMessages
+import kotlin.time.Clock
 import de.jied.terminfinder.ui.TerminTheme
 
 @Serializable
@@ -61,6 +62,7 @@ fun App(
     settings: SettingsRepository,
     catalog: ServiceCatalog,
     locations: LocationCatalog,
+    clock: Clock,
 ) {
     TerminTheme {
         val navController = rememberNavController()
@@ -89,7 +91,7 @@ fun App(
             }
             composable<StatusRoute> { entry ->
                 val taskId = entry.toRoute<StatusRoute>().taskId
-                val store = viewModel { StatusViewModel(taskId, tasks, log, StatusEffectHandler(tasks, scheduler)) }
+                val store = viewModel { StatusViewModel(taskId, tasks, log, clock, StatusEffectHandler(tasks, scheduler)) }
                 val state by store.state.collectAsStateWithLifecycle()
                 val uriHandler = LocalUriHandler.current
                 store.CollectMessages(
@@ -110,7 +112,7 @@ fun App(
             }
             composable<EditRoute> { entry ->
                 val taskId = entry.toRoute<EditRoute>().taskId
-                val store = viewModel { EditViewModel(taskId, EditEffectHandler(tasks, scheduler, locations)) }
+                val store = viewModel { EditViewModel(taskId, EditEffectHandler(tasks, scheduler, locations, clock)) }
                 val state by store.state.collectAsStateWithLifecycle()
                 store.CollectMessages(
                     remember(navController) { EditMessages(onDone = { navController.popBackStack() }) },

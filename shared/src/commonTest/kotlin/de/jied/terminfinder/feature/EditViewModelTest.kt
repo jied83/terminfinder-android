@@ -2,6 +2,8 @@ package de.jied.terminfinder.feature
 
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.TimeZone
+import de.jied.terminfinder.FakeClock
 import de.jied.terminfinder.FakeLocationCatalog
 import de.jied.terminfinder.FakeScheduler
 import de.jied.terminfinder.FakeTasks
@@ -14,13 +16,56 @@ import de.jied.terminfinder.feature.edit.EditIntent
 import de.jied.terminfinder.feature.edit.EditViewModel
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class EditViewModelTest : MainDispatcherTest() {
     private val tasks = FakeTasks(MonitorTask(1, 120686, listOf(122210, 122217), 4))
     private val scheduler = FakeScheduler()
     private val offices = FakeLocationCatalog()
-    private val viewModel by lazy { EditViewModel(1, EditEffectHandler(tasks, scheduler, offices), dispatcher) }
+    private val clock = FakeClock() // 2027-01-15
+    private val viewModel by lazy { EditViewModel(1, handler(), dispatcher) }
+
+    private fun handler() = EditEffectHandler(tasks, scheduler, offices, clock, TimeZone.UTC)
+
+    private fun pausedWith(vararg days: String) {
+        tasks.tasks.value = listOf(
+            MonitorTask(1, 120686, listOf(122210), 4, dates = DateSelection(days = days.toList()), paused = true),
+        )
+    }
+
+    @Test
+    fun savingUpcomingDatesResumesATaskPausedForPassedDates() = runTest {
+        pausedWith("2027-01-10")
+
+        viewModel.dispatch(EditIntent.DatesChanged(DateSelection(days = listOf("2027-01-20"))))
+        viewModel.dispatch(EditIntent.Save)
+
+        assertEquals(EditMessage.Done, viewModel.messages.first())
+        assertFalse(tasks.tasks.value.single().paused)
+    }
+
+    @Test
+    fun savingStillPassedDatesKeepsTheTaskPaused() = runTest {
+        pausedWith("2027-01-10")
+
+        viewModel.dispatch(EditIntent.DatesChanged(DateSelection(days = listOf("2027-01-12"))))
+        viewModel.dispatch(EditIntent.Save)
+
+        assertEquals(EditMessage.Done, viewModel.messages.first())
+        assertTrue(tasks.tasks.value.single().paused)
+    }
+
+    @Test
+    fun editingATaskPausedByHandKeepsItPaused() = runTest {
+        pausedWith("2027-01-20")
+
+        viewModel.dispatch(EditIntent.DatesChanged(DateSelection(days = listOf("2027-01-25"))))
+        viewModel.dispatch(EditIntent.Save)
+
+        assertEquals(EditMessage.Done, viewModel.messages.first())
+        assertTrue(tasks.tasks.value.single().paused)
+    }
 
     @Test
     fun prefillsLocationsAndInterval() {
@@ -50,7 +95,7 @@ class EditViewModelTest : MainDispatcherTest() {
         assertEquals(EditMessage.Done, viewModel.messages.first())
         assertEquals(wanted, tasks.tasks.value.single().dates)
 
-        val reopened = EditViewModel(1, EditEffectHandler(tasks, scheduler, offices), dispatcher)
+        val reopened = EditViewModel(1, handler(), dispatcher)
         assertEquals(wanted, reopened.state.value.dates)
         reopened.dispatch(EditIntent.DatesChanged(null))
         reopened.dispatch(EditIntent.Save)
@@ -153,7 +198,13 @@ class EditViewModelTest : MainDispatcherTest() {
     fun anUnreachableOfficeListStillLetsTheTaskBeSaved() = runTest {
         val offline = EditViewModel(
             1,
-            EditEffectHandler(tasks, scheduler, FakeLocationCatalog(failure = IllegalStateException("offline"))),
+            EditEffectHandler(
+                tasks,
+                scheduler,
+                FakeLocationCatalog(failure = IllegalStateException("offline")),
+                clock,
+                TimeZone.UTC,
+            ),
             dispatcher,
         )
 
@@ -169,7 +220,7 @@ class EditViewModelTest : MainDispatcherTest() {
 
     @Test
     fun missingTaskLeavesTheScreen() = runTest {
-        val viewModel = EditViewModel(99, EditEffectHandler(tasks, scheduler, offices), dispatcher)
+        val viewModel = EditViewModel(99, handler(), dispatcher)
 
         assertEquals(EditMessage.Done, viewModel.messages.first())
     }

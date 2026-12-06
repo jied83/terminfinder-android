@@ -1,8 +1,10 @@
 package de.jied.terminfinder.feature.status
 
 import androidx.lifecycle.viewModelScope
+import de.jied.terminfinder.domain.BerlinTimeZone
 import de.jied.terminfinder.domain.CheckLog
 import de.jied.terminfinder.domain.TaskRepository
+import de.jied.terminfinder.domain.today
 import de.jied.terminfinder.mvi.EffectHandler
 import de.jied.terminfinder.mvi.MviViewModel
 import de.jied.terminfinder.mvi.noEffect
@@ -15,13 +17,17 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
+import kotlinx.datetime.TimeZone
+import kotlin.time.Clock
 
 class StatusViewModel(
     private val taskId: Long,
     tasks: TaskRepository,
     log: CheckLog,
+    private val clock: Clock,
     effects: EffectHandler<StatusEffect, StatusIntent>,
     background: CoroutineDispatcher = Dispatchers.Default,
+    private val timeZone: TimeZone = BerlinTimeZone,
 ) : MviViewModel<StatusIntent, StatusState, StatusEffect, StatusMessage>(StatusState(), effects, background) {
 
     init {
@@ -35,6 +41,7 @@ class StatusViewModel(
                         bookingUrl = current.query.calendarUrl,
                         history = history,
                         paused = current.paused,
+                        datesExpired = current.datesExpired(clock.today(timeZone)),
                     ).noEffect
                 }
             }
@@ -51,7 +58,9 @@ class StatusViewModel(
             else copy(confirmingDelete = false).perform(StatusEffect.Delete(taskId))
         }
         // No optimistic update: the task flow reports the stored flag back into the state.
-        StatusIntent.TogglePause -> reduce { perform(StatusEffect.SetPaused(taskId, !paused)) }
+        StatusIntent.TogglePause -> reduce {
+            if (canTogglePause) perform(StatusEffect.SetPaused(taskId, !paused)) else noEffect
+        }
         StatusIntent.Removed -> reduce { send(StatusMessage.Deleted) }
     }
 }

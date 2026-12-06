@@ -37,6 +37,7 @@
     <string name="status_pause">Aufgabe pausieren</string>
     <string name="status_resume">Aufgabe fortsetzen</string>
     <string name="status_paused">Pausiert</string>
+    <string name="status_dates_expired">Die gewählten Termine sind vorbei. Ändere sie, um die Prüfung fortzusetzen.</string>
     <string name="status_delete_title">Aufgabe löschen?</string>
     <string name="status_delete_message">Die Aufgabe und ihr Prüfverlauf werden entfernt.</string>
     <string name="status_delete_confirm">Löschen</string>

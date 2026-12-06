@@ -29,7 +29,7 @@ import terminwatcher.core.api.TerminCore
 import kotlin.time.Clock
 
 class AppGraph(context: Context) {
-    private val clock: Clock = Clock.System
+    val clock: Clock = Clock.System
 
     private val store = DataStoreFactory.create(
         storage = OkioStorage(FileSystem.SYSTEM, StoredStateSerializer) {
@@ -70,5 +70,6 @@ class AppGraph(context: Context) {
         clock = clock,
         settings = settings,
         notifier = AndroidNewDatesNotifier(context),
+        scheduler = scheduler,
     )
 }

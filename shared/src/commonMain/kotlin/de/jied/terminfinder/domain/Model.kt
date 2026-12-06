@@ -17,6 +17,8 @@ data class MonitorTask(
     val paused: Boolean = false,
 ) {
     val query: ServiceQuery get() = ServiceQuery(serviceId, locations, serviceName)
+
+    fun datesExpired(today: LocalDate): Boolean = dates?.isExpired(today) ?: false
 }
 
 /** Paused tasks are neither checked nor counted when deriving the alarm period. */
@@ -58,6 +60,17 @@ data class DateSelection(
         } else {
             days.isNotEmpty() && days.all { parseDate(it) != null }
         }
+
+    /** The latest wanted day, or null when the selection is invalid and therefore never expires. */
+    val lastDay: LocalDate?
+        get() = when {
+            !isValid -> null
+            isRange -> to?.let(::parseDate)
+            else -> days.mapNotNull(::parseDate).maxOrNull()
+        }
+
+    // Today still counts: the portal sometimes releases same-day slots.
+    fun isExpired(today: LocalDate): Boolean = lastDay?.let { it < today } ?: false
 
     private fun parseDate(iso: String): LocalDate? = runCatching { LocalDate.parse(iso) }.getOrNull()
 }

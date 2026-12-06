@@ -1,16 +1,19 @@
 package de.jied.terminfinder.domain
 
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.TimeZone
 import de.jied.terminfinder.FakeChecker
 import de.jied.terminfinder.FakeClock
 import de.jied.terminfinder.FakeLog
 import de.jied.terminfinder.FakeNotifier
+import de.jied.terminfinder.FakeScheduler
 import de.jied.terminfinder.FakeSettings
 import de.jied.terminfinder.FakeTasks
 import de.jied.terminfinder.task
 import terminwatcher.core.api.Status
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
 
 class DueMonitorRunnerTest {
@@ -19,9 +22,47 @@ class DueMonitorRunnerTest {
     private val checker = FakeChecker(clock)
     private val settings = FakeSettings()
     private val notifier = FakeNotifier()
+    private val scheduler = FakeScheduler()
 
+    // FakeClock starts on 2027-01-15.
     private fun runner(tasks: FakeTasks) =
-        DueMonitorRunner(tasks, log, checker, clock, settings, notifier)
+        DueMonitorRunner(tasks, log, checker, clock, settings, notifier, scheduler, TimeZone.UTC)
+
+    private fun dated(id: Long, vararg days: String) = task(id, 2).copy(dates = DateSelection(days = days.toList()))
+
+    @Test
+    fun pausesTasksWhoseDatesHavePassedInsteadOfCheckingThem() = runTest {
+        val tasks = FakeTasks(dated(1, "2027-01-10", "2027-01-14"), dated(2, "2027-01-15"), task(3, 2))
+
+        runner(tasks).runDue()
+
+        assertEquals(listOf(true, false, false), tasks.tasks.value.map { it.paused })
+        assertEquals(listOf(2L, 3L), checker.checked)
+        assertEquals(1, scheduler.calls)
+    }
+
+    @Test
+    fun leavesTheAlarmAloneWhenNothingExpires() = runTest {
+        runner(FakeTasks(dated(1, "2027-02-01"), task(2, 2))).runDue()
+
+        assertEquals(listOf(1L, 2L), checker.checked)
+        assertEquals(0, scheduler.calls)
+    }
+
+    @Test
+    fun aRangeExpiresOnlyAfterItsLastDay() = runTest {
+        val range = task(1, 2).copy(dates = DateSelection(from = "2027-01-01", to = "2027-01-15"))
+        val tasks = FakeTasks(range)
+        val runner = runner(tasks)
+
+        runner.runDue()
+        assertEquals(false, tasks.tasks.value.single().paused)
+
+        clock.advance(1.days)
+        runner.runDue()
+        assertEquals(true, tasks.tasks.value.single().paused)
+        assertEquals(listOf(1L), checker.checked)
+    }
 
     @Test
     fun runsEachTaskAtItsOwnInterval() = runTest {

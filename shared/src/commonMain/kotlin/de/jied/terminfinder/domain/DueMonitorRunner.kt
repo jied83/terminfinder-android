@@ -3,6 +3,7 @@ package de.jied.terminfinder.domain
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.datetime.TimeZone
 import de.jied.terminfinder.logDebug
 import kotlin.time.Clock
 
@@ -13,12 +14,15 @@ class DueMonitorRunner(
     private val clock: Clock,
     private val settings: SettingsRepository,
     private val notifier: NewDatesNotifier,
+    private val scheduler: MonitorScheduler,
+    private val timeZone: TimeZone = BerlinTimeZone,
 ) : MonitorRunner {
     private val mutex = Mutex()
 
     override suspend fun runDue() = mutex.withLock {
         val all = tasks.observeAll().first()
-        val active = all.active()
+        val expired = pauseExpired(all.active())
+        val active = all.active().filterNot { it.id in expired }
         val period = Ticks.period(active.map { it.intervalMinutes })
         if (period == null) {
             logDebug("runDue: no active tasks (total=${all.size}), nothing to check")
@@ -45,5 +49,19 @@ class DueMonitorRunner(
                 notifier.notify(task, record.newDates)
             }
         }
+    }
+
+    /** Pauses tasks whose wanted dates have all passed and returns their ids. */
+    private suspend fun pauseExpired(active: List<MonitorTask>): Set<Long> {
+        val today = clock.today(timeZone)
+        val expired = active.filter { it.datesExpired(today) }
+        if (expired.isEmpty()) return emptySet()
+        expired.forEach { task ->
+            logDebug("runDue: task=${task.id} dates ${task.dates} passed before $today, pausing")
+            tasks.setPaused(task.id, true)
+        }
+        // MonitorService rescheduled before this run, still counting these tasks; the alarm may now be wrong.
+        scheduler.reschedule()
+        return expired.mapTo(mutableSetOf()) { it.id }
     }
 }

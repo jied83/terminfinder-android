@@ -32,6 +32,7 @@ import de.jied.terminfinder.resources.ic_open_in_new
 import de.jied.terminfinder.resources.ic_pause
 import de.jied.terminfinder.resources.ic_play
 import de.jied.terminfinder.resources.status_book
+import de.jied.terminfinder.resources.status_dates_expired
 import de.jied.terminfinder.resources.status_delete
 import de.jied.terminfinder.resources.status_delete_cancel
 import de.jied.terminfinder.resources.status_delete_confirm
@@ -80,7 +81,7 @@ fun StatusScreen(
                         contentDescription = stringResource(Res.string.status_edit),
                     )
                 }
-                IconButton(onClick = { onIntent(StatusIntent.TogglePause) }) {
+                IconButton(onClick = { onIntent(StatusIntent.TogglePause) }, enabled = state.canTogglePause) {
                     Icon(
                         painter = painterResource(if (state.paused) Res.drawable.ic_play else Res.drawable.ic_pause),
                         contentDescription = stringResource(
@@ -121,6 +122,9 @@ fun StatusScreen(
                         state.latest?.let { Text(it.at.display(), style = MaterialTheme.typography.bodyMedium) }
                         if (state.paused) {
                             Text(stringResource(Res.string.status_paused), style = MaterialTheme.typography.labelLarge)
+                        }
+                        if (state.paused && state.datesExpired) {
+                            Text(stringResource(Res.string.status_dates_expired), style = MaterialTheme.typography.bodyMedium)
                         }
                     }
                 }

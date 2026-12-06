@@ -60,6 +60,8 @@ jobs:
           mkdir dist
           cp androidApp/build/outputs/apk/release/androidApp-release.apk "dist/terminfinder-$NAME-$CODE.apk"
           cp androidApp/build/outputs/bundle/release/androidApp-release.aab "dist/terminfinder-$NAME-$CODE.aab"
+          # Needed to retrace crashes from the APK; Play reads the copy embedded in the AAB.
+          cp androidApp/build/outputs/mapping/release/mapping.txt "dist/terminfinder-$NAME-$CODE-mapping.txt"
           apksigner=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
           "$apksigner" verify --print-certs "dist/terminfinder-$NAME-$CODE.apk"
 

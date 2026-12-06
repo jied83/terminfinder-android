@@ -11,6 +11,7 @@ data class TaskItem(
     val serviceName: String?,
     val status: Status?,
     val checkedAt: Instant?,
+    val paused: Boolean = false,
 )
 
 sealed interface TasksIntent {

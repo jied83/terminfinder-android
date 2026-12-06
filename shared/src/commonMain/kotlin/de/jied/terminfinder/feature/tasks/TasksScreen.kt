@@ -29,6 +29,7 @@ import de.jied.terminfinder.resources.Res
 import de.jied.terminfinder.resources.ic_add
 import de.jied.terminfinder.resources.ic_settings
 import de.jied.terminfinder.resources.settings_title
+import de.jied.terminfinder.resources.status_paused
 import de.jied.terminfinder.resources.tasks_add
 import de.jied.terminfinder.resources.tasks_empty
 import de.jied.terminfinder.resources.tasks_title
@@ -86,7 +87,16 @@ fun TasksScreen(
                                 overflow = TextOverflow.Ellipsis,
                             )
                         },
-                        supportingContent = { Text(item.status.label()) },
+                        supportingContent = {
+                            if (item.paused) {
+                                Text(
+                                    stringResource(Res.string.status_paused),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            } else {
+                                Text(item.status.label())
+                            }
+                        },
                         trailingContent = item.checkedAt?.let { { Text(it.display(), style = MaterialTheme.typography.labelMedium) } },
                         modifier = Modifier.clickable { onIntent(TasksIntent.Open(item.id)) },
                     )

@@ -34,6 +34,7 @@ class StatusViewModel(
                         serviceName = current.serviceName,
                         bookingUrl = current.query.calendarUrl,
                         history = history,
+                        paused = current.paused,
                     ).noEffect
                 }
             }
@@ -49,6 +50,8 @@ class StatusViewModel(
             if (!confirmingDelete) noEffect
             else copy(confirmingDelete = false).perform(StatusEffect.Delete(taskId))
         }
+        // No optimistic update: the task flow reports the stored flag back into the state.
+        StatusIntent.TogglePause -> reduce { perform(StatusEffect.SetPaused(taskId, !paused)) }
         StatusIntent.Removed -> reduce { send(StatusMessage.Deleted) }
     }
 }

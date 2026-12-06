@@ -14,9 +14,13 @@ data class MonitorTask(
     val intervalMinutes: Int,
     val serviceName: String? = null,
     val dates: DateSelection? = null,
+    val paused: Boolean = false,
 ) {
     val query: ServiceQuery get() = ServiceQuery(serviceId, locations, serviceName)
 }
+
+/** Paused tasks are neither checked nor counted when deriving the alarm period. */
+fun List<MonitorTask>.active(): List<MonitorTask> = filterNot { it.paused }
 
 @Serializable
 data class CheckRecord(

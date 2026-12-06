@@ -54,6 +54,10 @@ class FakeTasks(vararg initial: MonitorTask) : TaskRepository {
         all.map { if (it.id == id) it.copy(serviceName = name) else it }
     }
 
+    override suspend fun setPaused(id: Long, paused: Boolean) = tasks.update { all ->
+        all.map { if (it.id == id) it.copy(paused = paused) else it }
+    }
+
     override suspend fun remove(id: Long) = tasks.update { all -> all.filterNot { it.id == id } }
 }
 
@@ -171,4 +175,5 @@ class FakeChecker(
     }
 }
 
-fun task(id: Long, intervalMinutes: Int) = MonitorTask(id, 120686, emptyList(), intervalMinutes)
+fun task(id: Long, intervalMinutes: Int, paused: Boolean = false) =
+    MonitorTask(id, 120686, emptyList(), intervalMinutes, paused = paused)

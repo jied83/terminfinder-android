@@ -6,6 +6,7 @@ import androidx.datastore.core.okio.OkioStorage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import okio.Buffer
 import okio.FileSystem
 import okio.Path.Companion.toPath
 import de.jied.terminfinder.domain.CheckRecord
@@ -81,6 +82,30 @@ class DataStoreTaskRepositoryTest {
         assertEquals(1L, reused.id)
         assertEquals(listOf(reused), repository.observeAll().first())
         assertEquals(emptyList(), log.observe(1).first())
+    }
+
+    @Test
+    fun setPausedTogglesTheFlagAndUpdateKeepsIt() = runTest {
+        val repository = DataStoreTaskRepository(newStore(backgroundScope))
+        repository.add(TaskDraft(120686, listOf(122210), 4))
+
+        repository.setPaused(1, true)
+        assertEquals(true, repository.observeAll().first().single().paused)
+
+        repository.update(1, listOf(122217), 6, null)
+        assertEquals(true, repository.observeAll().first().single().paused)
+
+        repository.setPaused(1, false)
+        assertEquals(false, repository.observeAll().first().single().paused)
+    }
+
+    @Test
+    fun tasksStoredBeforePausingExistedAreActive() = runTest {
+        val json = """{"tasks":[{"id":1,"serviceId":120686,"locations":[],"intervalMinutes":4}]}"""
+
+        val state = StoredStateSerializer.readFrom(Buffer().writeUtf8(json))
+
+        assertEquals(false, state.tasks.single().paused)
     }
 
     private fun newStore(scope: CoroutineScope): DataStore<StoredState> = DataStoreFactory.create(

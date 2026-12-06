@@ -18,15 +18,18 @@ class DueMonitorRunner(
 
     override suspend fun runDue() = mutex.withLock {
         val all = tasks.observeAll().first()
-        val period = Ticks.period(all.map { it.intervalMinutes })
+        val active = all.active()
+        val period = Ticks.period(active.map { it.intervalMinutes })
         if (period == null) {
-            logDebug("runDue: no tasks configured, nothing to check")
+            logDebug("runDue: no active tasks (total=${all.size}), nothing to check")
             return@withLock
         }
         val latest = log.observeLatest().first()
         val now = clock.now()
-        val due = all.filter { Ticks.isDue(latest[it.id]?.at, it.intervalMinutes, period, now) }
-        logDebug("runDue: tasks=${all.size} period=${period}m due=${due.map { it.id }}")
+        val due = active.filter { Ticks.isDue(latest[it.id]?.at, it.intervalMinutes, period, now) }
+        logDebug(
+            "runDue: tasks=${all.size} paused=${all.size - active.size} period=${period}m due=${due.map { it.id }}",
+        )
         val known = log.knownDates()
         val notify = settings.observe().first().notifyNewDates
         due.forEach { task ->

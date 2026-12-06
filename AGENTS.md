@@ -177,9 +177,11 @@ Releases are built by the manual GitHub Actions workflow `.github/workflows/rele
 
 1. Adds 100 to `versionCode` in `version.properties` (the *build* segment of
    `api-version-build-variant`). Change `versionName` there by hand.
-2. Runs the unit tests and builds a signed APK and AAB.
+2. Runs the unit tests and builds a signed APK and AAB. Release builds run R8 (code shrinking,
+   obfuscation, resource shrinking). Anything reached only through reflection needs a keep rule
+   in `androidApp/proguard-rules.pro`; test a change like that with `assembleRelease`, not debug.
 3. Only if that succeeds, commits the bump to `main`, tags `v{versionCode}`, and publishes a
-   GitHub Release with both files attached.
+   GitHub Release with the APK, AAB and R8 `mapping.txt` attached.
 
 Required repo secrets: `KEYSTORE_BASE64` (`base64 -i release.jks`), `KEYSTORE_PASSWORD`,
 `KEY_ALIAS`, `KEY_PASSWORD`, and `DEPLOY_KEY` (private half of the write-enabled deploy key

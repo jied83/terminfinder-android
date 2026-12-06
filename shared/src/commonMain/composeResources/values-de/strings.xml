@@ -34,6 +34,9 @@
     <string name="status_book">Zur Buchung</string>
     <string name="status_edit">Aufgabe bearbeiten</string>
     <string name="status_delete">Aufgabe löschen</string>
+    <string name="status_pause">Aufgabe pausieren</string>
+    <string name="status_resume">Aufgabe fortsetzen</string>
+    <string name="status_paused">Pausiert</string>
     <string name="status_delete_title">Aufgabe löschen?</string>
     <string name="status_delete_message">Die Aufgabe und ihr Prüfverlauf werden entfernt.</string>
     <string name="status_delete_confirm">Löschen</string>

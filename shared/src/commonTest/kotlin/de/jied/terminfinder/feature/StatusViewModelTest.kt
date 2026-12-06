@@ -101,6 +101,30 @@ class StatusViewModelTest : MainDispatcherTest() {
     }
 
     @Test
+    fun togglePausePausesAndResumesTheTaskAndReschedules() {
+        assertFalse(viewModel.state.value.paused)
+
+        viewModel.dispatch(StatusIntent.TogglePause)
+
+        assertTrue(tasks.tasks.value.first { it.id == 1L }.paused)
+        assertTrue(viewModel.state.value.paused)
+        assertEquals(1, scheduler.calls)
+
+        viewModel.dispatch(StatusIntent.TogglePause)
+
+        assertFalse(tasks.tasks.value.first { it.id == 1L }.paused)
+        assertFalse(viewModel.state.value.paused)
+        assertEquals(2, scheduler.calls)
+    }
+
+    @Test
+    fun pausingOneTaskLeavesOthersActive() {
+        viewModel.dispatch(StatusIntent.TogglePause)
+
+        assertFalse(tasks.tasks.value.first { it.id == 2L }.paused)
+    }
+
+    @Test
     fun confirmedDeleteRemovesTaskAndReschedules() = runTest {
         viewModel.dispatch(StatusIntent.Delete)
         viewModel.dispatch(StatusIntent.ConfirmDelete)

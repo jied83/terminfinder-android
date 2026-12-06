@@ -34,6 +34,9 @@
     <string name="status_book">Go to booking</string>
     <string name="status_edit">Edit task</string>
     <string name="status_delete">Delete task</string>
+    <string name="status_pause">Pause task</string>
+    <string name="status_resume">Resume task</string>
+    <string name="status_paused">Paused</string>
     <string name="status_delete_title">Delete task?</string>
     <string name="status_delete_message">The task and its check history will be removed.</string>
     <string name="status_delete_confirm">Delete</string>

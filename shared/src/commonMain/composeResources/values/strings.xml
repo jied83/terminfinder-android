@@ -37,6 +37,7 @@
     <string name="status_pause">Pause task</string>
     <string name="status_resume">Resume task</string>
     <string name="status_paused">Paused</string>
+    <string name="status_dates_expired">The selected dates have passed. Edit them to resume checking.</string>
     <string name="status_delete_title">Delete task?</string>
     <string name="status_delete_message">The task and its check history will be removed.</string>
     <string name="status_delete_confirm">Delete</string>

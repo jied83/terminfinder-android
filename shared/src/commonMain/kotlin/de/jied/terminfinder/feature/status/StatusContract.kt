@@ -10,9 +10,13 @@ data class StatusState(
     val history: List<CheckRecord> = emptyList(),
     val confirmingDelete: Boolean = false,
     val paused: Boolean = false,
+    val datesExpired: Boolean = false,
 ) {
     val latest: CheckRecord? get() = history.firstOrNull()
     val canBook: Boolean get() = latest?.status == Status.AVAILABLE
+
+    // Resuming would only be undone by the next check, so passed dates have to be edited first.
+    val canTogglePause: Boolean get() = !(paused && datesExpired)
 }
 
 sealed interface StatusIntent {

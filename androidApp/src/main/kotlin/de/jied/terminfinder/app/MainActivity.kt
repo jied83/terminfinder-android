@@ -29,7 +29,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            App(graph.tasks, graph.log, graph.scheduler, graph.settings, graph.catalog, graph.locations)
+            App(graph.tasks, graph.log, graph.scheduler, graph.settings, graph.catalog, graph.locations, graph.clock)
         }
         if (savedInstanceState == null) requestNotifications()
     }

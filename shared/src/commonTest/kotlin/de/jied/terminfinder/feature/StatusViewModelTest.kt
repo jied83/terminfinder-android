@@ -2,10 +2,13 @@ package de.jied.terminfinder.feature
 
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.TimeZone
+import de.jied.terminfinder.FakeClock
 import de.jied.terminfinder.FakeLog
 import de.jied.terminfinder.FakeScheduler
 import de.jied.terminfinder.FakeTasks
 import de.jied.terminfinder.domain.CheckRecord
+import de.jied.terminfinder.domain.DateSelection
 import de.jied.terminfinder.feature.status.StatusEffectHandler
 import de.jied.terminfinder.feature.status.StatusMessage
 import de.jied.terminfinder.feature.status.StatusIntent
@@ -22,7 +25,36 @@ class StatusViewModelTest : MainDispatcherTest() {
     private val log = FakeLog()
     private val tasks = FakeTasks(task(1, 2), task(2, 6))
     private val scheduler = FakeScheduler()
-    private val viewModel by lazy { StatusViewModel(1, tasks, log, StatusEffectHandler(tasks, scheduler), dispatcher) }
+    private val clock = FakeClock() // 2027-01-15
+    private val viewModel by lazy {
+        StatusViewModel(1, tasks, log, clock, StatusEffectHandler(tasks, scheduler), dispatcher, TimeZone.UTC)
+    }
+
+    @Test
+    fun anAutoPausedTaskCannotBeResumedUntilItsDatesAreEdited() {
+        tasks.tasks.value = listOf(
+            task(1, 2, paused = true).copy(dates = DateSelection(days = listOf("2027-01-14"))),
+        )
+
+        assertTrue(viewModel.state.value.datesExpired)
+        assertFalse(viewModel.state.value.canTogglePause)
+        viewModel.dispatch(StatusIntent.TogglePause)
+
+        assertTrue(tasks.tasks.value.single().paused)
+        assertEquals(0, scheduler.calls)
+    }
+
+    @Test
+    fun aTaskWithUpcomingDatesCanBePausedAndResumed() {
+        tasks.tasks.value = listOf(task(1, 2).copy(dates = DateSelection(days = listOf("2027-01-15"))))
+
+        assertFalse(viewModel.state.value.datesExpired)
+        viewModel.dispatch(StatusIntent.TogglePause)
+        viewModel.dispatch(StatusIntent.TogglePause)
+
+        assertFalse(tasks.tasks.value.single().paused)
+        assertEquals(2, scheduler.calls)
+    }
 
     @Test
     fun bookingOpensTheCalendarWhenLatestHasSlots() = runTest {
@@ -98,6 +130,30 @@ class StatusViewModelTest : MainDispatcherTest() {
         assertFalse(viewModel.state.value.confirmingDelete)
         assertEquals(listOf(task(1, 2), task(2, 6)), tasks.tasks.value)
         assertEquals(0, scheduler.calls)
+    }
+
+    @Test
+    fun togglePausePausesAndResumesTheTaskAndReschedules() {
+        assertFalse(viewModel.state.value.paused)
+
+        viewModel.dispatch(StatusIntent.TogglePause)
+
+        assertTrue(tasks.tasks.value.first { it.id == 1L }.paused)
+        assertTrue(viewModel.state.value.paused)
+        assertEquals(1, scheduler.calls)
+
+        viewModel.dispatch(StatusIntent.TogglePause)
+
+        assertFalse(tasks.tasks.value.first { it.id == 1L }.paused)
+        assertFalse(viewModel.state.value.paused)
+        assertEquals(2, scheduler.calls)
+    }
+
+    @Test
+    fun pausingOneTaskLeavesOthersActive() {
+        viewModel.dispatch(StatusIntent.TogglePause)
+
+        assertFalse(tasks.tasks.value.first { it.id == 2L }.paused)
     }
 
     @Test

@@ -29,13 +29,19 @@ import de.jied.terminfinder.resources.Res
 import de.jied.terminfinder.resources.ic_delete
 import de.jied.terminfinder.resources.ic_edit
 import de.jied.terminfinder.resources.ic_open_in_new
+import de.jied.terminfinder.resources.ic_pause
+import de.jied.terminfinder.resources.ic_play
 import de.jied.terminfinder.resources.status_book
+import de.jied.terminfinder.resources.status_dates_expired
 import de.jied.terminfinder.resources.status_delete
 import de.jied.terminfinder.resources.status_delete_cancel
 import de.jied.terminfinder.resources.status_delete_confirm
 import de.jied.terminfinder.resources.status_delete_message
 import de.jied.terminfinder.resources.status_delete_title
 import de.jied.terminfinder.resources.status_edit
+import de.jied.terminfinder.resources.status_pause
+import de.jied.terminfinder.resources.status_paused
+import de.jied.terminfinder.resources.status_resume
 import de.jied.terminfinder.ui.BackTopAppBar
 import de.jied.terminfinder.ui.cardColors
 import de.jied.terminfinder.ui.display
@@ -75,6 +81,14 @@ fun StatusScreen(
                         contentDescription = stringResource(Res.string.status_edit),
                     )
                 }
+                IconButton(onClick = { onIntent(StatusIntent.TogglePause) }, enabled = state.canTogglePause) {
+                    Icon(
+                        painter = painterResource(if (state.paused) Res.drawable.ic_play else Res.drawable.ic_pause),
+                        contentDescription = stringResource(
+                            if (state.paused) Res.string.status_resume else Res.string.status_pause,
+                        ),
+                    )
+                }
                 IconButton(onClick = { onIntent(StatusIntent.Delete) }) {
                     Icon(
                         painter = painterResource(Res.drawable.ic_delete),
@@ -106,6 +120,12 @@ fun StatusScreen(
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(state.latest?.status.label(), style = MaterialTheme.typography.headlineSmall)
                         state.latest?.let { Text(it.at.display(), style = MaterialTheme.typography.bodyMedium) }
+                        if (state.paused) {
+                            Text(stringResource(Res.string.status_paused), style = MaterialTheme.typography.labelLarge)
+                        }
+                        if (state.paused && state.datesExpired) {
+                            Text(stringResource(Res.string.status_dates_expired), style = MaterialTheme.typography.bodyMedium)
+                        }
                     }
                 }
             }

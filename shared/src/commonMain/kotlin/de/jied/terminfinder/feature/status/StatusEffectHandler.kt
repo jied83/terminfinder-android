@@ -9,11 +9,16 @@ class StatusEffectHandler(
     private val scheduler: MonitorScheduler,
 ) : EffectHandler<StatusEffect, StatusIntent> {
 
-    override suspend fun handle(effect: StatusEffect): StatusIntent = when (effect) {
+    override suspend fun handle(effect: StatusEffect): StatusIntent? = when (effect) {
         is StatusEffect.Delete -> {
             tasks.remove(effect.taskId)
             scheduler.reschedule()
             StatusIntent.Removed
+        }
+        is StatusEffect.SetPaused -> {
+            tasks.setPaused(effect.taskId, effect.paused)
+            scheduler.reschedule()
+            null
         }
     }
 }

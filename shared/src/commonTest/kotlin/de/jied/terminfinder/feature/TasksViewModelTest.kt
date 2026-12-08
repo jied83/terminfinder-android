@@ -22,12 +22,12 @@ class TasksViewModelTest : MainDispatcherTest() {
         val at = Instant.fromEpochSeconds(100)
         val log = FakeLog().apply { append(CheckRecord(1, at, Status.AVAILABLE, listOf("2026-10-20"))) }
         val named = task(1, 2).copy(serviceName = "Personalausweis beantragen")
-        val viewModel = TasksViewModel(FakeTasks(named, task(2, 4)), log)
+        val viewModel = TasksViewModel(FakeTasks(named, task(2, 4, paused = true)), log)
 
         assertEquals(
             listOf(
                 TaskItem(1, 120686, "Personalausweis beantragen", Status.AVAILABLE, at),
-                TaskItem(2, 120686, null, null, null),
+                TaskItem(2, 120686, null, null, null, paused = true),
             ),
             viewModel.state.value.items,
         )
